@@ -64,7 +64,7 @@ export function Graph({
       const entry = entries[0];
       if (!entry) return;
       const w = Math.max(320, Math.round(entry.contentRect.width));
-      const h = Math.max(300, Math.min(480, Math.round(w * 0.41)));
+      const h = Math.max(280, Math.round(entry.contentRect.height));
       setSize({ width: w, height: h });
     });
     observer.observe(el);
@@ -97,7 +97,7 @@ export function Graph({
     [theme],
   );
 
-  const pad = { top: 20, right: 20, bottom: 34, left: 48 };
+  const pad = { top: 28, right: 24, bottom: 36, left: 52 };
   const plotW = Math.max(100, size.width - pad.left - pad.right);
   const plotH = Math.max(100, size.height - pad.top - pad.bottom);
 
@@ -242,7 +242,7 @@ export function Graph({
   return (
     <div
       ref={containerRef}
-      className="relative w-full overflow-hidden rounded-xl border transition-colors"
+      className="relative h-full w-full overflow-hidden rounded-xl border transition-colors"
       style={{
         backgroundColor: palette.bg,
         borderColor: isDraggingFile ? 'var(--accent)' : 'var(--border)',
@@ -253,7 +253,7 @@ export function Graph({
         width={size.width}
         height={size.height}
         viewBox={`0 0 ${size.width} ${size.height}`}
-        className="block w-full select-none"
+        className="block h-full w-full select-none"
         style={{ fontFamily: 'Inter, system-ui, sans-serif' }}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
@@ -334,7 +334,7 @@ export function Graph({
         {/* Axis units label */}
         <text
           x={pad.left - 8}
-          y={pad.top - 6}
+          y={pad.top - 10}
           textAnchor="end"
           fill={palette.axisText}
           fontSize={10}

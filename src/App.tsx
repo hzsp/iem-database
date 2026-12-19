@@ -871,8 +871,8 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
-      <main className="mx-auto flex w-full max-w-[1280px] flex-col gap-3 px-3 py-4 sm:px-5 sm:py-5">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] lg:h-screen lg:overflow-hidden">
+      <main className="flex w-full flex-col gap-3 p-3 sm:p-4 lg:h-full lg:flex-row">
         {/* Minimal notice toast */}
         {notice && (
           <div
@@ -886,51 +886,8 @@ export default function App() {
           </div>
         )}
 
-        {/* Graph */}
-        <Graph
-          svgRef={svgRef}
-          curves={renderCurves}
-          theme={theme}
-          zoom={zoom}
-          yCenter={yCenter}
-          yRange={yRange}
-          baselineActive={baselineId !== null}
-          inspect={inspect}
-          showLabels={showLabels}
-          hoveredItemId={hoveredItemId}
-          onHoverItem={setHoveredItemId}
-          onYCenterChange={setYCenter}
-          isDraggingFile={isDraggingFile}
-        />
-
-        {/* Toolbar */}
-        <Toolbar
-          zoom={zoom}
-          onZoomChange={setZoom}
-          smoothing={smoothing}
-          onSmoothingChange={setSmoothing}
-          normMode={normMode}
-          onNormModeChange={handleNormModeChange}
-          normDb={normDb}
-          onNormDbChange={handleNormDbChange}
-          normHz={normHz}
-          onNormHzChange={setNormHz}
-          yRange={yRange}
-          onYRangeChange={setYRange}
-          inspect={inspect}
-          onToggleInspect={() => setInspect((v) => !v)}
-          showLabels={showLabels}
-          onToggleLabels={() => setShowLabels((v) => !v)}
-          onRecolor={handleRecolor}
-          onExportPng={handleExportPng}
-          onShare={handleShare}
-          theme={theme}
-          onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-          hasLocalCurves={activeItems.some((i) => i.isLocal)}
-        />
-
-        {/* Selector + Active Curves manager */}
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1.15fr_1fr]">
+        {/* Left selector sidebar on desktop (stacks below graph on mobile) */}
+        <div className="order-3 lg:order-1 lg:flex lg:h-full lg:w-[340px] lg:shrink-0 xl:w-[380px] 2xl:w-[420px]">
           <Sidebar
             measurements={allMeasurements}
             targets={allTargets}
@@ -940,18 +897,66 @@ export default function App() {
             onSelectTarget={handleToggleTarget}
             onFilesSelected={(files) => void handleLocalFiles(files)}
           />
+        </div>
 
-          <ActiveCurves
-            items={activeItems}
-            metaById={metaById}
-            baselineId={baselineId}
-            hoveredItemId={hoveredItemId}
-            onHoverItem={setHoveredItemId}
-            onUpdateItem={handleUpdateItem}
-            onRemoveItem={handleRemoveItem}
-            onToggleBaseline={handleToggleBaseline}
-            onClearUnpinned={handleClearUnpinned}
+        {/* Main right column: hero graph, toolbar, active curves grid */}
+        <div className="order-1 flex min-w-0 flex-1 flex-col gap-3 lg:order-2 lg:h-full lg:min-h-0">
+          <div className="h-[360px] sm:h-[420px] lg:h-auto lg:min-h-0 lg:flex-1">
+            <Graph
+              svgRef={svgRef}
+              curves={renderCurves}
+              theme={theme}
+              zoom={zoom}
+              yCenter={yCenter}
+              yRange={yRange}
+              baselineActive={baselineId !== null}
+              inspect={inspect}
+              showLabels={showLabels}
+              hoveredItemId={hoveredItemId}
+              onHoverItem={setHoveredItemId}
+              onYCenterChange={setYCenter}
+              isDraggingFile={isDraggingFile}
+            />
+          </div>
+
+          <Toolbar
+            zoom={zoom}
+            onZoomChange={setZoom}
+            smoothing={smoothing}
+            onSmoothingChange={setSmoothing}
+            normMode={normMode}
+            onNormModeChange={handleNormModeChange}
+            normDb={normDb}
+            onNormDbChange={handleNormDbChange}
+            normHz={normHz}
+            onNormHzChange={setNormHz}
+            yRange={yRange}
+            onYRangeChange={setYRange}
+            inspect={inspect}
+            onToggleInspect={() => setInspect((v) => !v)}
+            showLabels={showLabels}
+            onToggleLabels={() => setShowLabels((v) => !v)}
+            onRecolor={handleRecolor}
+            onExportPng={handleExportPng}
+            onShare={handleShare}
+            theme={theme}
+            onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+            hasLocalCurves={activeItems.some((i) => i.isLocal)}
           />
+
+          <div className="lg:h-[190px] lg:shrink-0 xl:h-[210px]">
+            <ActiveCurves
+              items={activeItems}
+              metaById={metaById}
+              baselineId={baselineId}
+              hoveredItemId={hoveredItemId}
+              onHoverItem={setHoveredItemId}
+              onUpdateItem={handleUpdateItem}
+              onRemoveItem={handleRemoveItem}
+              onToggleBaseline={handleToggleBaseline}
+              onClearUnpinned={handleClearUnpinned}
+            />
+          </div>
         </div>
       </main>
     </div>

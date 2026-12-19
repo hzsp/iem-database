@@ -45,7 +45,7 @@ export function ActiveCurves({
   onClearUnpinned,
 }: ActiveCurvesProps) {
   return (
-    <div className="flex h-[460px] flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+    <div className="flex max-h-[360px] flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] lg:h-full lg:max-h-none">
       <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-2.5">
         <h2 className="text-xs font-semibold tracking-wide text-[var(--text-muted)] uppercase">
           Active Curves ({items.length})
@@ -69,7 +69,7 @@ export function ActiveCurves({
             </p>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {items.map((item) => {
               const meta = metaById[item.id];
               const isBaseline = baselineId === item.id;

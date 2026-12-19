@@ -132,7 +132,7 @@ export function Toolbar({
                 const v = Number(e.target.value);
                 if (Number.isFinite(v)) onNormDbChange(v);
               }}
-              className="w-12 rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-right font-mono text-[11px] text-[var(--text)] tabular-nums outline-none focus:border-[var(--accent)]"
+              className="w-14 rounded border border-[var(--border)] bg-[var(--surface)] px-1.5 py-0.5 text-right font-mono text-[11px] text-[var(--text)] tabular-nums outline-none focus:border-[var(--accent)]"
               title={
                 normMode === 'iso'
                   ? 'Target perceived loudness level (ISO 226:2003 phons)'

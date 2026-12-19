@@ -54,7 +54,7 @@ export function Sidebar({
   }, [targets, query]);
 
   return (
-    <div className="flex h-[460px] flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+    <div className="flex h-[420px] w-full flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] lg:h-full">
       {/* Header tabs */}
       <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-2">
         <div className="flex items-center gap-1 rounded-lg bg-[var(--surface-2)] p-0.5 text-xs">
