@@ -5,6 +5,13 @@ export const CONFIG = {
   title: "hzsp's IEM Measurement Database",
   /** Optional subtle watermark text inside the graph SVG (empty string disables it) */
   watermark: '',
+  /** Coupler attribution shown inside the graph and exported PNG */
+  couplerNote: ['Measurements made on:', 'IEC 711 Clone'],
+  /** Frequency (Hz) above which coupler resonance reduces measurement accuracy */
+  resonanceStartHz: 6000,
+  /** Warning shown beneath the graph about high-frequency coupler resonance */
+  couplerWarning:
+    'Measurements were made on IEC 711 clone coupler. Readings above ~6 kHz may not be accurate',
   /** Default normalization settings */
   defaultNormMode: 'dB' as NormMode,
   defaultNormDb: 60,

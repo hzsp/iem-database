@@ -3,25 +3,25 @@
  * on both dark and light graph backgrounds.
  */
 export const CURVE_PALETTE = [
-  '#38bdf8', // sky
-  '#f97316', // orange
-  '#a78bfa', // violet
-  '#34d399', // emerald
-  '#f43f5e', // rose
-  '#facc15', // amber/yellow
-  '#22d3ee', // cyan
-  '#e879f9', // fuchsia
-  '#84cc16', // lime
-  '#fb7185', // coral
-  '#60a5fa', // blue
-  '#fb923c', // peach
+  '#1d6ef2', // royal blue (Squiglink / hangout.audio signature)
+  '#ea580c', // vivid orange
+  '#059669', // emerald
+  '#e11d48', // crimson rose
+  '#8b5cf6', // violet
+  '#ca8a04', // rich amber
+  '#0891b2', // deep cyan
+  '#c026d3', // magenta
+  '#65a30d', // olive lime
+  '#dc2626', // red
+  '#2563eb', // cobalt
+  '#d97706', // burnt amber
 ] as const;
 
 export const TARGET_PALETTE = [
-  '#94a3b8', // slate
-  '#64748b', // steel
+  '#8c9199', // neutral grey
+  '#6b7280', // slate grey
   '#a1a1aa', // zinc
-  '#9ca3af', // gray
+  '#78716c', // warm stone
 ] as const;
 
 export function pickNextColor(

@@ -23,15 +23,20 @@ interface GraphProps {
   isDraggingFile: boolean;
 }
 
-const MAJOR_X_TICKS = [20, 30, 50, 100, 200, 300, 500, 1000, 2000, 3000, 5000, 10000, 20000];
-const MINOR_X_TICKS = [
-  20, 30, 40, 50, 60, 70, 80, 90,
-  100, 200, 300, 400, 500, 600, 700, 800, 900,
-  1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000,
-  10000, 20000,
+const MAJOR_VERTICAL_LINES = new Set([20, 200, 2000, 20000]);
+const PRIMARY_X_TICKS = new Set([
+  20, 50, 100, 200, 500, 1000, 1500, 2000, 3000, 4000, 5000, 6000, 8000, 10000, 15000, 20000,
+]);
+const ALL_X_TICKS = [
+  20, 30, 40, 50, 60, 80,
+  100, 150, 200, 300, 400, 500, 600, 800,
+  1000, 1500, 2000, 3000, 4000, 5000, 6000, 8000,
+  10000, 15000, 20000,
 ];
 
 function formatXAxisTick(hz: number): string {
+  if (hz === 20) return '20Hz';
+  if (hz === 20000) return '20kHz';
   if (hz >= 1000) return `${hz / 1000}k`;
   return String(hz);
 }
@@ -76,28 +81,40 @@ export function Graph({
       theme === 'dark'
         ? {
             bg: '#12151c',
-            majorGrid: '#262d3c',
-            minorGrid: '#1a202c',
-            zeroLine: '#4a556e',
-            axisText: '#8c96ab',
+            majorGrid: '#3a4459',
+            minorGrid: '#202634',
+            horizontalGrid: '#262e3e',
+            border: '#4a556e',
+            zeroLine: '#64748b',
+            axisPrimaryText: '#eef2f7',
+            axisSecondaryText: '#8c96ab',
+            yAxisText: '#e6ebf2',
+            couplerText: 'rgba(226, 232, 240, 0.62)',
+            resonanceFill: 'rgba(245, 158, 11, 0.055)',
+            resonanceLine: 'rgba(245, 158, 11, 0.38)',
             watermark: 'rgba(148, 163, 184, 0.08)',
-            crosshair: 'rgba(148, 163, 184, 0.45)',
-            labelBg: 'rgba(18, 21, 28, 0.86)',
+            crosshair: 'rgba(148, 163, 184, 0.5)',
           }
         : {
-            bg: '#ffffff',
-            majorGrid: '#d5dce7',
-            minorGrid: '#edf0f5',
-            zeroLine: '#94a3b8',
-            axisText: '#556074',
-            watermark: 'rgba(15, 23, 42, 0.06)',
-            crosshair: 'rgba(71, 85, 105, 0.4)',
-            labelBg: 'rgba(255, 255, 255, 0.9)',
+            bg: '#fffdf5',
+            majorGrid: '#c2ae97',
+            minorGrid: '#ede3d4',
+            horizontalGrid: '#e7dccb',
+            border: '#a68f76',
+            zeroLine: '#7a6855',
+            axisPrimaryText: '#1c1917',
+            axisSecondaryText: '#6f655a',
+            yAxisText: '#1c1917',
+            couplerText: 'rgba(41, 37, 36, 0.58)',
+            resonanceFill: 'rgba(217, 119, 6, 0.045)',
+            resonanceLine: 'rgba(180, 83, 9, 0.35)',
+            watermark: 'rgba(28, 25, 23, 0.14)',
+            crosshair: 'rgba(68, 64, 60, 0.45)',
           },
     [theme],
   );
 
-  const pad = { top: 28, right: 24, bottom: 36, left: 52 };
+  const pad = { top: 14, right: 18, bottom: 30, left: 26 };
   const plotW = Math.max(100, size.width - pad.left - pad.right);
   const plotH = Math.max(100, size.height - pad.top - pad.bottom);
 
@@ -162,13 +179,57 @@ export function Graph({
     });
   }, [curves, pathGenerator]);
 
-  // Compute non-overlapping inline curve labels positioned in the top-right/left area
+  // Compute inline curve labels ordered like hangout.audio (targets first, then measurements)
   const labelEntries = useMemo(() => {
     if (!showLabels) return [];
-    const primary = curves.filter((c) => !c.isSecondaryChannel && !c.isTarget);
     const targets = curves.filter((c) => c.isTarget);
-    return [...primary, ...targets].slice(0, 6);
+    const measurements = curves.filter((c) => !c.isTarget);
+    return [...targets, ...measurements].slice(0, 8);
   }, [curves, showLabels]);
+
+  // Compute X ticks visible in current zoom domain, hiding secondary labels that would collide
+  const visibleXTicks = useMemo(() => {
+    const inRange = ALL_X_TICKS.filter((t) => t >= xMin && t <= xMax);
+    const positions = inRange.map((tick) => {
+      const label = formatXAxisTick(tick);
+      const isPrimary = PRIMARY_X_TICKS.has(tick);
+      const isMajorLine = MAJOR_VERTICAL_LINES.has(tick);
+      const x = xScale(tick);
+      const estHalfW = label.length * (isPrimary ? 3.8 : 3.2) + 4;
+      return { tick, label, isPrimary, isMajorLine, x, estHalfW, showLabel: false };
+    });
+
+    // Always place primary labels first (greedy left-to-right), then fill gaps with secondary labels
+    const occupied: [number, number][] = [];
+    const fits = (start: number, end: number) =>
+      occupied.every(([a, b]) => end <= a || start >= b);
+
+    for (const item of positions) {
+      if (!item.isPrimary) continue;
+      const start =
+        item.tick === xMin ? item.x : item.tick === xMax ? item.x - item.estHalfW * 2 : item.x - item.estHalfW;
+      const end =
+        item.tick === xMin ? item.x + item.estHalfW * 2 : item.tick === xMax ? item.x : item.x + item.estHalfW;
+      if (fits(start, end)) {
+        item.showLabel = true;
+        occupied.push([start - 2, end + 2]);
+      }
+    }
+
+    for (const item of positions) {
+      if (item.isPrimary) continue;
+      const start = item.x - item.estHalfW;
+      const end = item.x + item.estHalfW;
+      if (fits(start, end)) {
+        item.showLabel = true;
+        occupied.push([start - 2, end + 2]);
+      }
+    }
+
+    return positions;
+  }, [xMin, xMax, xScale]);
+
+  const resonanceX = xMax > CONFIG.resonanceStartHz ? xScale(Math.max(xMin, CONFIG.resonanceStartHz)) : null;
 
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (dragStateRef.current) {
@@ -267,63 +328,88 @@ export function Graph({
         {/* Explicit background rect for crisp standalone PNG exports */}
         <rect x={0} y={0} width={size.width} height={size.height} fill={palette.bg} />
 
-        {/* Minor vertical log gridlines */}
-        {MINOR_X_TICKS.filter((t) => t >= xMin && t <= xMax).map((tick) => (
+        {/* Subtle shaded region above ~6 kHz for IEC 711 clone coupler resonance */}
+        {resonanceX !== null && (
+          <rect
+            x={resonanceX}
+            y={pad.top}
+            width={Math.max(0, pad.left + plotW - resonanceX)}
+            height={plotH}
+            fill={palette.resonanceFill}
+          />
+        )}
+
+        {/* Vertical log gridlines & X-axis labels */}
+        {visibleXTicks.map(({ tick, label, isPrimary, isMajorLine, x, showLabel }) => {
+          const anchor = tick === xMin ? 'start' : tick === xMax ? 'end' : 'middle';
+          return (
+            <g key={`x-${tick}`}>
+              <line
+                x1={x}
+                x2={x}
+                y1={pad.top}
+                y2={pad.top + plotH}
+                stroke={isMajorLine ? palette.majorGrid : palette.minorGrid}
+                strokeWidth={isMajorLine ? 1.5 : 1}
+              />
+              {showLabel && (
+                <text
+                  x={x}
+                  y={pad.top + plotH + 19}
+                  textAnchor={anchor}
+                  fill={isPrimary ? palette.axisPrimaryText : palette.axisSecondaryText}
+                  fontSize={isPrimary ? 12.5 : 11}
+                  fontWeight={isPrimary ? 600 : 400}
+                  fontFamily="'JetBrains Mono', monospace"
+                >
+                  {label}
+                </text>
+              )}
+            </g>
+          );
+        })}
+
+        {/* Subtle dashed boundary at 6 kHz marking start of resonance caution zone */}
+        {xMin < CONFIG.resonanceStartHz && xMax > CONFIG.resonanceStartHz && resonanceX !== null && (
           <line
-            key={`xminor-${tick}`}
-            x1={xScale(tick)}
-            x2={xScale(tick)}
+            x1={resonanceX}
+            x2={resonanceX}
             y1={pad.top}
             y2={pad.top + plotH}
-            stroke={palette.minorGrid}
-            strokeWidth={1}
+            stroke={palette.resonanceLine}
+            strokeWidth={1.2}
+            strokeDasharray="4 4"
           />
-        ))}
+        )}
 
-        {/* Major vertical log gridlines */}
-        {MAJOR_X_TICKS.filter((t) => t >= xMin && t <= xMax).map((tick) => (
-          <g key={`xmajor-${tick}`}>
-            <line
-              x1={xScale(tick)}
-              x2={xScale(tick)}
-              y1={pad.top}
-              y2={pad.top + plotH}
-              stroke={palette.majorGrid}
-              strokeWidth={1}
-            />
-            <text
-              x={xScale(tick)}
-              y={pad.top + plotH + 18}
-              textAnchor="middle"
-              fill={palette.axisText}
-              fontSize={11}
-              fontFamily="'JetBrains Mono', monospace"
-            >
-              {formatXAxisTick(tick)}
-            </text>
-          </g>
-        ))}
-
-        {/* Horizontal dB gridlines */}
+        {/* Horizontal dB gridlines & obvious inside-left Y-axis labels */}
         {yTicks.map((tick) => {
           const isZero = baselineActive && tick === 0;
+          const y = yScale(tick);
+          const isTopEdge = y - pad.top < 14;
+          const labelY = isTopEdge ? y + 13 : y - 4;
           return (
             <g key={`y-${tick}`}>
               <line
                 x1={pad.left}
                 x2={pad.left + plotW}
-                y1={yScale(tick)}
-                y2={yScale(tick)}
-                stroke={isZero ? palette.zeroLine : palette.majorGrid}
-                strokeWidth={isZero ? 1.5 : 1}
+                y1={y}
+                y2={y}
+                stroke={isZero ? palette.zeroLine : palette.horizontalGrid}
+                strokeWidth={isZero ? 1.75 : 1}
               />
               <text
-                x={pad.left - 8}
-                y={yScale(tick) + 4}
-                textAnchor="end"
-                fill={palette.axisText}
-                fontSize={11}
+                x={pad.left + 5}
+                y={labelY}
+                textAnchor="start"
+                fill={palette.yAxisText}
+                fontSize={12.5}
+                fontWeight={600}
                 fontFamily="'JetBrains Mono', monospace"
+                stroke={palette.bg}
+                strokeWidth={3.5}
+                strokeLinejoin="round"
+                paintOrder="stroke"
               >
                 {baselineActive && tick > 0 ? `+${tick}` : tick}
               </text>
@@ -331,39 +417,54 @@ export function Graph({
           );
         })}
 
-        {/* Axis units label */}
+        {/* Vertical dB axis unit label at top-left outside frame */}
         <text
           x={pad.left - 8}
-          y={pad.top - 10}
+          y={pad.top + 4}
           textAnchor="end"
-          fill={palette.axisText}
-          fontSize={10}
+          fill={palette.yAxisText}
+          fontSize={12}
+          fontWeight={600}
           fontFamily="'JetBrains Mono', monospace"
+          transform={`rotate(-90 ${pad.left - 8} ${pad.top + 4})`}
         >
           {baselineActive ? 'ΔdB' : 'dB'}
         </text>
-        <text
-          x={pad.left + plotW}
-          y={size.height - 4}
-          textAnchor="end"
-          fill={palette.axisText}
-          fontSize={10}
-          fontFamily="'JetBrains Mono', monospace"
-        >
-          Hz
-        </text>
+
+        {/* Top-right coupler attribution (Squiglink / hangout.audio style) */}
+        <g pointerEvents="none">
+          {CONFIG.couplerNote.map((line, i) => (
+            <text
+              key={`coupler-${i}`}
+              x={pad.left + plotW - 14}
+              y={pad.top + 22 + i * 19}
+              textAnchor="end"
+              fill={palette.couplerText}
+              fontSize={Math.max(11, Math.min(16, plotW * 0.017))}
+              fontWeight={500}
+              fontFamily="'JetBrains Mono', monospace"
+              stroke={palette.bg}
+              strokeWidth={3}
+              strokeLinejoin="round"
+              paintOrder="stroke"
+            >
+              {line}
+            </text>
+          ))}
+        </g>
 
         {/* Optional subtle watermark */}
         {CONFIG.watermark && (
           <text
             x={pad.left + plotW / 2}
-            y={pad.top + plotH / 2}
+            y={pad.top + plotH - 22}
             textAnchor="middle"
-            dominantBaseline="middle"
+            dominantBaseline="auto"
             fill={palette.watermark}
-            fontSize={Math.max(24, Math.min(54, plotW * 0.055))}
+            fontSize={Math.max(20, Math.min(44, plotW * 0.045))}
             fontWeight={700}
-            letterSpacing="0.08em"
+            letterSpacing="0.03em"
+            pointerEvents="none"
           >
             {CONFIG.watermark}
           </text>
@@ -376,8 +477,8 @@ export function Graph({
           width={plotW}
           height={plotH}
           fill="none"
-          stroke={palette.majorGrid}
-          strokeWidth={1}
+          stroke={palette.border}
+          strokeWidth={1.5}
         />
 
         {/* Curves */}
@@ -389,14 +490,14 @@ export function Graph({
             const isDimmed =
               hoveredItemId !== null && hoveredItemId !== curve.itemId;
             const strokeWidth = isHighlighted
-              ? 3.2
+              ? 4.25
               : curve.isTarget
-                ? 1.75
+                ? 2.75
                 : curve.isSecondaryChannel
-                  ? 1.4
-                  : 2.25;
+                  ? 2.4
+                  : 3.25;
             const opacity = isDimmed
-              ? Math.min(0.22, curve.opacity)
+              ? Math.min(0.2, curve.opacity)
               : isHighlighted
                 ? 1
                 : curve.opacity;
@@ -408,7 +509,7 @@ export function Graph({
                   d={d}
                   fill="none"
                   stroke="transparent"
-                  strokeWidth={14}
+                  strokeWidth={16}
                   data-export-ignore="true"
                   onPointerEnter={() => onHoverItem(curve.itemId)}
                   onPointerLeave={() => onHoverItem(null)}
@@ -421,7 +522,7 @@ export function Graph({
                   strokeWidth={strokeWidth}
                   strokeLinejoin="round"
                   strokeLinecap="round"
-                  strokeDasharray={curve.dashed ? '6 5' : undefined}
+                  strokeDasharray={curve.dashed ? '8 6' : undefined}
                   opacity={opacity}
                   pointerEvents="none"
                   style={{ transition: 'opacity 120ms ease, stroke-width 120ms ease' }}
@@ -431,48 +532,42 @@ export function Graph({
           })}
         </g>
 
-        {/* Inline curve labels (top-left inside plot) */}
+        {/* Bottom-right inline colored curve labels (hangout.audio style) */}
         {labelEntries.length > 0 && (
-          <g transform={`translate(${pad.left + 12}, ${pad.top + 12})`}>
-            <rect
-              x={-6}
-              y={-4}
-              width={Math.min(
-                plotW - 24,
-                Math.max(140, ...labelEntries.map((c) => c.label.length * 6.8 + 30)),
-              )}
-              height={labelEntries.length * 18 + 8}
-              rx={6}
-              fill={palette.labelBg}
-            />
-            {labelEntries.map((c, idx) => (
-              <g
-                key={`lbl-${c.id}`}
-                transform={`translate(0, ${idx * 18 + 10})`}
-                onPointerEnter={() => onHoverItem(c.itemId)}
-                onPointerLeave={() => onHoverItem(null)}
-                style={{ cursor: 'pointer' }}
-              >
-                <line
-                  x1={0}
-                  x2={14}
-                  y1={-3}
-                  y2={-3}
-                  stroke={c.color}
-                  strokeWidth={2.5}
-                  strokeDasharray={c.dashed ? '4 3' : undefined}
-                />
-                <text
-                  x={20}
-                  y={0}
-                  fill={theme === 'dark' ? '#e2e8f0' : '#1e293b'}
-                  fontSize={11}
-                  fontWeight={500}
+          <g
+            transform={`translate(${pad.left + plotW - 14}, ${
+              pad.top + plotH - 12 - (labelEntries.length - 1) * 20
+            })`}
+          >
+            {labelEntries.map((c, idx) => {
+              const isDimmed = hoveredItemId !== null && hoveredItemId !== c.itemId;
+              return (
+                <g
+                  key={`lbl-${c.id}`}
+                  transform={`translate(0, ${idx * 20})`}
+                  onPointerEnter={() => onHoverItem(c.itemId)}
+                  onPointerLeave={() => onHoverItem(null)}
+                  style={{ cursor: 'pointer', transition: 'opacity 120ms ease' }}
+                  opacity={isDimmed ? 0.35 : 1}
                 >
-                  {c.label}
-                </text>
-              </g>
-            ))}
+                  <text
+                    x={0}
+                    y={0}
+                    textAnchor="end"
+                    fill={c.color}
+                    fontSize={13.5}
+                    fontWeight={700}
+                    fontFamily="Inter, system-ui, sans-serif"
+                    stroke={palette.bg}
+                    strokeWidth={4}
+                    strokeLinejoin="round"
+                    paintOrder="stroke"
+                  >
+                    {c.label}
+                  </text>
+                </g>
+              );
+            })}
           </g>
         )}
 
@@ -480,7 +575,7 @@ export function Graph({
         <rect
           x={0}
           y={pad.top}
-          width={pad.left}
+          width={pad.left + 28}
           height={plotH}
           fill="transparent"
           data-export-ignore="true"

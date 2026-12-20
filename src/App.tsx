@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { ActiveCurves, type ActiveItemMeta } from './components/ActiveCurves';
 import { Graph } from './components/Graph';
 import { Sidebar } from './components/Sidebar';
@@ -899,8 +900,8 @@ export default function App() {
           />
         </div>
 
-        {/* Main right column: hero graph, toolbar, active curves grid */}
-        <div className="order-1 flex min-w-0 flex-1 flex-col gap-3 lg:order-2 lg:h-full lg:min-h-0">
+        {/* Main right column: hero graph, coupler warning, toolbar, active curves grid */}
+        <div className="order-1 flex min-w-0 flex-1 flex-col gap-2.5 lg:order-2 lg:h-full lg:min-h-0">
           <div className="h-[360px] sm:h-[420px] lg:h-auto lg:min-h-0 lg:flex-1">
             <Graph
               svgRef={svgRef}
@@ -917,6 +918,15 @@ export default function App() {
               onYCenterChange={setYCenter}
               isDraggingFile={isDraggingFile}
             />
+          </div>
+
+          {/* IEC 711 clone coupler & high-frequency resonance disclaimer */}
+          <div className="flex items-start gap-2 rounded-lg border border-[var(--warning)]/35 bg-[var(--warning)]/10 px-3 py-1.5 text-[11.5px] leading-snug text-[var(--text)]">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--warning)]" />
+            <span>
+              <strong className="font-semibold">Coupler note:</strong>{' '}
+              {CONFIG.couplerWarning}
+            </span>
           </div>
 
           <Toolbar

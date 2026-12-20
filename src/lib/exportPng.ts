@@ -1,3 +1,4 @@
+import { CONFIG } from '../config';
 import type { RenderCurve } from '../types';
 
 export async function exportGraphToPng(opts: {
@@ -12,11 +13,11 @@ export async function exportGraphToPng(opts: {
   const width = Math.max(800, Math.round(rect.width));
   const graphHeight = Math.max(360, Math.round(rect.height));
 
-  // Add footer height for legend
+  // Add footer height for legend + coupler resonance warning
   const visibleCurves = curves.filter((c) => !c.isSecondaryChannel);
   const cols = Math.max(1, Math.min(4, Math.floor((width - 48) / 220)));
   const rows = Math.ceil(visibleCurves.length / cols);
-  const footerHeight = visibleCurves.length > 0 ? 52 + rows * 22 : 44;
+  const footerHeight = (visibleCurves.length > 0 ? 52 + rows * 22 : 44) + 20;
   const totalHeight = graphHeight + footerHeight;
 
   const scale = 2;
@@ -28,10 +29,10 @@ export async function exportGraphToPng(opts: {
 
   ctx.scale(scale, scale);
 
-  const bg = theme === 'dark' ? '#12151c' : '#ffffff';
-  const text = theme === 'dark' ? '#e8ecf4' : '#111827';
-  const muted = theme === 'dark' ? '#939db2' : '#4b5563';
-  const border = theme === 'dark' ? '#252b38' : '#dde2ec';
+  const bg = theme === 'dark' ? '#12151c' : '#fffdf5';
+  const text = theme === 'dark' ? '#e8ecf4' : '#1c1917';
+  const muted = theme === 'dark' ? '#939db2' : '#57534e';
+  const border = theme === 'dark' ? '#252b38' : '#d6c7b2';
 
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, totalHeight);
@@ -91,15 +92,15 @@ export async function exportGraphToPng(opts: {
       const y = graphHeight + 44 + row * 22;
 
       ctx.strokeStyle = curve.color;
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash(curve.dashed ? [5, 4] : []);
+      ctx.lineWidth = 3;
+      ctx.setLineDash(curve.dashed ? [6, 4] : []);
       ctx.beginPath();
       ctx.moveTo(x, y - 4);
       ctx.lineTo(x + 18, y - 4);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.font = '500 11.5px Inter, system-ui, sans-serif';
+      ctx.font = '600 11.5px Inter, system-ui, sans-serif';
       ctx.fillStyle = text;
       ctx.textAlign = 'left';
       const maxLabelChars = Math.floor((colWidth - 32) / 6.8);
@@ -109,6 +110,12 @@ export async function exportGraphToPng(opts: {
           : curve.label;
       ctx.fillText(label, x + 26, y);
     });
+
+    // Coupler warning line
+    ctx.font = '400 10.5px Inter, system-ui, sans-serif';
+    ctx.fillStyle = theme === 'dark' ? '#fbbf24' : '#92400e';
+    ctx.textAlign = 'left';
+    ctx.fillText(`⚠ ${CONFIG.couplerWarning}`, 24, totalHeight - 10);
 
     const pngUrl = canvas.toDataURL('image/png');
     const a = document.createElement('a');
