@@ -34,7 +34,13 @@ import type {
 } from './types';
 
 function encodeFilePath(dir: string, filename: string): string {
-  return `${dir}${encodeURIComponent(filename)}`;
+  // encodeURIComponent escapes "+" as "%2B", which some static file servers
+  // (notably the Vite dev server) fail to decode back to a literal "+",
+  // falling through to the SPA fallback (index.html served with status 200).
+  // "+" is a valid literal character in a URL path (RFC 3986 sub-delim), so
+  // restore it after encoding. Safe because a literal "%" in the filename is
+  // always encoded as "%25", so "%2B" can only originate from "+".
+  return `${dir}${encodeURIComponent(filename).replaceAll('%2B', '+')}`;
 }
 
 export default function App() {
@@ -122,13 +128,22 @@ export default function App() {
 
       await Promise.all(
         channels.map(async ([ch, file]) => {
+          let text: string | null = null;
           try {
             const res = await fetch(encodeFilePath(CONFIG.measurementsDir, file));
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const text = await res.text();
+            if (res.ok) text = await res.text();
+            else console.error(`HTTP ${res.status} fetching ${file}`);
+          } catch (err) {
+            console.error(`Failed to fetch ${file}:`, err);
+          }
+          if (text === null) {
+            showNotice('error', `Could not load "${file}" (not found on server?)`);
+            return;
+          }
+          try {
             loaded[ch] = parseAndResample(text);
           } catch (err) {
-            console.error(`Failed to load ${file}:`, err);
+            console.error(`Failed to parse ${file}:`, err);
             showNotice('error', `Could not parse "${file}"`);
           }
         }),
@@ -142,14 +157,23 @@ export default function App() {
   const ensureTargetLoaded = useCallback(
     async (target: TargetEntry) => {
       if (targetCache[target.id] || target.isLocal) return;
+      let text: string | null = null;
       try {
         const res = await fetch(encodeFilePath(CONFIG.targetsDir, target.file));
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const text = await res.text();
+        if (res.ok) text = await res.text();
+        else console.error(`HTTP ${res.status} fetching target ${target.file}`);
+      } catch (err) {
+        console.error(`Failed to fetch target ${target.file}:`, err);
+      }
+      if (text === null) {
+        showNotice('error', `Could not load target "${target.file}" (not found on server?)`);
+        return;
+      }
+      try {
         const curve = parseAndResample(text);
         setTargetCache((prev) => ({ ...prev, [target.id]: curve }));
       } catch (err) {
-        console.error(`Failed to load target ${target.file}:`, err);
+        console.error(`Failed to parse target ${target.file}:`, err);
         showNotice('error', `Could not parse target "${target.file}"`);
       }
     },
